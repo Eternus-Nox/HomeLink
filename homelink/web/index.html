@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLink</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><strong>HomeLink</strong></div>
+  <button id="menu" class="menu" aria-expanded="false" aria-controls="nav"><span id="where">Overview</span><span aria-hidden="true">▾</span></button>
+  <p id="summary" class="summary" role="status"></p>
+</header>
+<div class="frame">
+  <nav id="nav" aria-label="Sections"></nav>
+  <main id="main" tabindex="-1"><p class="quiet">Loading…</p></main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

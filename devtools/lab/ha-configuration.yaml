@@ -1,0 +1,61 @@
+homeassistant:
+  name: Test home
+  time_zone: America/New_York
+  internal_url: http://127.0.0.1:8123
+  external_url: https://ha.example.com
+api:
+conversation:
+assist_pipeline:
+config:
+onboarding:
+persistent_notification:
+zeroconf:
+input_boolean:
+  lamp: {name: Lamp}
+  fan: {name: Fan}
+  lockb: {initial: true}
+  garageb: {initial: false}
+  coffee: {initial: false}
+  sirenb: {initial: false}
+template:
+  - lock:
+      - name: Front door
+        unique_id: l1
+        state: "{{ is_state('input_boolean.lockb','on') }}"
+        lock: {action: input_boolean.turn_on, target: {entity_id: input_boolean.lockb}}
+        unlock: {action: input_boolean.turn_off, target: {entity_id: input_boolean.lockb}}
+  - cover:
+      - name: Garage
+        unique_id: c1
+        device_class: garage
+        state: "{{ is_state('input_boolean.garageb','on') }}"
+        open_cover: {action: input_boolean.turn_on, target: {entity_id: input_boolean.garageb}}
+        close_cover: {action: input_boolean.turn_off, target: {entity_id: input_boolean.garageb}}
+  - switch:
+      - name: Coffee machine
+        unique_id: s1
+        state: "{{ is_state('input_boolean.coffee','on') }}"
+        turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.coffee}}
+        turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.coffee}}
+      - name: Yard siren
+        unique_id: s2
+        state: "{{ is_state('input_boolean.sirenb','on') }}"
+        turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.sirenb}}
+        turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.sirenb}}
+  - light:
+      - name: Kitchen
+        unique_id: k1
+        state: "{{ is_state('input_boolean.lamp','on') }}"
+        turn_on: {action: input_boolean.turn_on, target: {entity_id: input_boolean.lamp}}
+        turn_off: {action: input_boolean.turn_off, target: {entity_id: input_boolean.lamp}}
+script:
+  unlock_car:
+    alias: Unlock car
+    sequence: [{action: input_boolean.turn_off, target: {entity_id: input_boolean.lockb}}]
+automation:
+  - alias: Red alert
+    triggers: [{trigger: conversation, command: red alert}]
+    actions: [{action: input_boolean.turn_on, target: {entity_id: input_boolean.sirenb}}]
+  - alias: From webhook
+    triggers: [{trigger: event, event_type: homelink_webhook, event_data: {webhook: Lamp hook}}]
+    actions: [{action: input_boolean.turn_on, target: {entity_id: input_boolean.lamp}}]

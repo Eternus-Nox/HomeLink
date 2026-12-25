@@ -1,0 +1,6 @@
+network:
+  8098/tcp: Webhooks and AI assistants (MCP). Leave empty to keep it closed to your network.
+  10220/tcp: Voice service for other Home Assistant systems. Not needed for this one.
+  51820/udp: WireGuard. HomeLink sets this itself when you press “Open port”.
+  3478/udp: TURN server for cameras. HomeLink sets this itself when you press “Open port”.
+  3478/tcp: TURN server for cameras, for networks that block UDP. HomeLink sets this itself too.

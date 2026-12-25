@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.tar binary
+homelink/turn/homelink-turn-* binary
+homelink/wireguard/homelink-wireguard-* binary

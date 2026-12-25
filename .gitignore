@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ruff_cache/
+.venv/
+*.db
+*.sqlite*
+secret/
+secrets.yaml
+.env
+.DS_Store

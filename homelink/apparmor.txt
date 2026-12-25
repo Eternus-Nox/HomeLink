@@ -1,0 +1,46 @@
+#include <tunables/global>
+
+# HomeLink: a Python web app plus the cloudflared, llama.cpp, WireGuard and TURN programs. It writes only /data
+# and /tmp and uses ordinary TCP and UDP. Raw sockets, mounts, ptrace and every
+# capability that isn't listed are refused.
+profile homelink flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  file,
+  /usr/local/bin/** ix,
+  /usr/local/lib/homelink-ai/** mrix,
+  /usr/bin/** ix,
+  /bin/** ix,
+  /app/start.sh rix,
+  deny /app/** wl,
+  deny /usr/** wl,
+  deny /etc/** wl,
+  deny /bin/** wl,
+  deny /sbin/** wl,
+  deny /lib/** wl,
+  deny /proc/sys/** wl,
+  deny /sys/** wl,
+  deny /proc/sysrq-trigger rwkl,
+  deny /proc/kcore rwkl,
+  deny /sys/firmware/** rwkl,
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+  network unix dgram,
+  network netlink raw,
+  # Private sockets between HomeLink and the small AI, never outside this app.
+  unix,
+
+  # start.sh hands /data to the homelink user, then drops root for good.
+  capability chown,
+  capability dac_override,
+  capability fowner,
+  capability setuid,
+  capability setgid,
+
+  signal (receive),
+  signal (send) peer=@{profile_name},
+}

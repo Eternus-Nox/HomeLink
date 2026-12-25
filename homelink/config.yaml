@@ -1,0 +1,36 @@
+name: HomeLink
+version: "0.11.1"
+slug: homelink
+description: One place for remote access, backups, voice, AI, cameras and webhooks, all run from your own home
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+stage: experimental
+homeassistant: "2026.1.0"
+hassio_api: true
+hassio_role: backup
+homeassistant_api: true
+apparmor: true
+ingress: true
+ingress_port: 8099
+ingress_stream: false
+panel_icon: mdi:home-switch-outline
+panel_title: HomeLink
+panel_admin: true
+ports:
+  8098/tcp: null
+  10220/tcp: null
+  51820/udp: null
+  3478/udp: null
+  3478/tcp: null
+backup: hot
+backup_exclude:
+  - .probe
+  - "*.gguf"
+  - "*.part"
+watchdog: tcp://[HOST]:[PORT:8099]
+options: {}
+schema: {}
