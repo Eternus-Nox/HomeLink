@@ -203,24 +203,121 @@ class Storage(Case):
 
 
 class Alerts(Case):
+    def list(self):
+        return [(m["title"], m["state"], m["count"], m["new"]) for m in self.core.messages()]
+
+    async def broken(self, module, text="It broke", state="error"):
+        module.set_health(state, text)
+        await self.until(lambda: module.id not in self.core.pending)
+        await asyncio.sleep(0.02)
+
     async def test_the_same_alert_comes_once_and_recovery_is_told(self):
+        await self.setup("vpn")
+        await self.setup("security", {"phone": "mobile_app_phone"})
         await self.core.start()
         module = self.core.module("vpn")
+        await module.stop()
         module.health.state = "ok"
+        phone = lambda: [s[1] for s in self.world.services if s[0] == "notify/mobile_app_phone" and s[1]["title"].startswith("Tailscale")]  # noqa: E731
+        self.world.services.clear()
+        self.core.inbox.items.clear()
         for _ in range(5):  # hiccups that pass by themselves
             module.set_health("error", "Short hiccup")
             module.set_health("ok", "Fine")
+        self.assertEqual(self.core.messages(), [])
         for _ in range(5):
             module.set_health("error", "It broke, token=abc123abc")
             module.set_health("starting", "Trying")
         module.set_health("error", "It broke, token=abc123abc")
-        await self.until(lambda: any(s[1]["title"].startswith("Tailscale") for s in self.world.services))
+        await self.until(phone)
+        self.assertEqual(self.list(), [("Tailscale needs attention", "open", 1, True)])
         module.set_health("ok", "Fine")
-        await self.until(lambda: len([s for s in self.world.services if s[1]["title"].startswith("Tailscale")]) >= 2)
+        await self.until(lambda: len(phone()) >= 2)
         await asyncio.sleep(0.05)
-        sent = [s[1] for s in self.world.services if s[1]["title"].startswith("Tailscale")]
-        self.assertEqual([s["title"] for s in sent], ["Tailscale needs attention", "Tailscale works again"])
-        self.assertNotIn("abc123abc", json.dumps(sent))
+        self.assertEqual([s["title"] for s in phone()], ["Tailscale needs attention", "Tailscale works again"])
+        self.assertEqual(self.list(), [("Tailscale needs attention", "solved", 1, True)])
+        self.assertNotIn("abc123abc", json.dumps([phone(), self.core.messages()]) + (self.core.store.root / "state" / "inbox.json").read_text())
+        self.assertEqual([s for s in self.world.services if s[0].startswith("persistent_notification")], [])
+
+    async def test_a_restart_brings_no_new_messages(self):
+        await self.setup("voice", {"stt_main": "", "tts_main": "tcp://127.0.0.1:1"})
+        await self.until(lambda: self.core.messages())  # nothing answers there
+        self.core.inbox.seen()
+        before = self.list()
+        self.assertEqual(before[0][1:], ("open", 1, False))
+        for _ in range(3):
+            await self.core.stop()
+            self.world.services.clear()
+            self.core = self.make_core()
+            await self.core.start()
+            module = self.core.module("voice")
+            await self.until(lambda: module.health.state in ("error", "warning") and not self.core.pending)  # noqa: B023
+            await asyncio.sleep(0.05)
+            self.assertEqual((self.list(), self.core.inbox.unread), (before, 0))
+            self.assertEqual([s for s in self.world.services if "notif" in s[0]], [])
+        await self.setup("voice", on=False)  # turning it off ends the problem
+        self.assertEqual(self.list()[0][1], "solved")
+
+    async def test_a_flapping_service_stays_one_line(self):
+        await self.core.start()
+        module = self.core.module("cameras")
+        for _ in range(4):
+            await self.broken(module)
+            module.set_health("ok", "Fine")
+        self.assertEqual(self.list(), [("Cameras needs attention", "solved", 4, True)])
+        self.core.inbox.seen()
+        await self.broken(module)
+        self.assertEqual(self.list(), [("Cameras needs attention", "open", 5, False)])
+        self.core.inbox.clear()  # off the list, also when it goes on
+        self.assertEqual(self.list(), [])
+        module.set_health("ok", "Fine")
+        await self.broken(module)
+        self.assertEqual(self.list(), [])
+        self.core.inbox.items[0]["told"] = "2026-01-01T00:00:00+00:00"  # much later it is worth telling again
+        module.set_health("ok", "Fine")
+        await self.broken(module)
+        self.assertEqual(self.list(), [("Cameras needs attention", "open", 7, True)])
+        module.health.message = "Something else now"
+        self.assertEqual((self.core.messages()[0]["text"], self.core.messages()[0]["level"]), ("Something else now", "error"))
+
+    async def test_a_message_and_the_problem_after_it_are_one(self):
+        await self.core.start()
+        self.core.notify("backups", "The backup failed", "Disk full", follows=True)
+        self.core.notify("failover", "Remote access moved", "now uses B")
+        self.core.notify("failover", "Remote access moved", "now uses B")
+        await self.broken(self.core.module("backups"), "The last backup had a problem: Disk full")
+        await self.broken(self.core.module("failover"), "Both are down")
+        self.assertEqual(sorted(m[:3] for m in self.list()), [("Failover needs attention", "open", 1), ("Remote access moved", "news", 1), ("The backup failed", "open", 1)])
+        for number in range(100):
+            self.core.notify("ollama_pull", "Model ready", f"m{number}")
+        self.assertEqual((len(self.core.inbox.items), sum(m[1] == "open" for m in self.list())), (60, 2))
+
+    async def test_home_assistants_list_is_left_alone_unless_you_ask(self):
+        self.world.notes = [{"notification_id": "homelink_cameras"}, {"notification_id": "homelink_vpn_ok"}, {"notification_id": "http-login"}]
+        await self.core.start()
+        gone = lambda: [s[1]["notification_id"] for s in self.world.services if s[0] == "persistent_notification/dismiss"]  # noqa: E731
+        await self.until(lambda: len(gone()) == 2)
+        security = self.core.module("security")
+        await security.check()
+        self.assertEqual(gone(), ["homelink_cameras", "homelink_vpn_ok"])  # what older versions left there, once
+        self.assertIn("bell", await security.act("test_alert", {}, "Sam"))
+        self.assertEqual([s[0] for s in self.world.services if s[0].endswith("create")], [])
+        await self.setup("security", {"in_ha": True})
+        await self.broken(self.core.module("cameras"))
+        self.core.module("cameras").set_health("ok", "Fine")
+        await self.until(lambda: len(gone()) == 3)
+        self.assertEqual([s[1]["notification_id"] for s in self.world.services if s[0].endswith("create")], ["homelink_cameras"])
+        old = {"schema": 3, "modules": {"security": {"enabled": False, "config": {"notify": True, "phone": "x"}}}}
+        self.assertEqual(migrate(old)["modules"]["security"]["config"], {"phone": "x"})
+
+    async def test_a_damaged_list_is_no_problem(self):
+        for junk in ([], {"items": 5}, {"items": [1, {}, {"id": "x"}]}, {"items": [{"id": "a", "key": "vpn", "state": "open", "time": "potato"}]}):
+            write_json(self.core.store.root / "state" / "inbox.json", junk)
+            core = self.make_core()
+            core.notify("x", "T", "t")
+            self.assertEqual(core.messages()[-1 if len(core.messages()) > 1 else 0]["title"], "T")
+            core.inbox.solved("vpn")
+            core.inbox.clear()
 
 
 if __name__ == "__main__":

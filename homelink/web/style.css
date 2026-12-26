@@ -28,6 +28,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mark { width: 20px; height: 20px; border: 3px solid var(--accent); border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); }
 .summary { margin-left: auto; color: var(--soft); font-size: .92rem; }
 .menu { display: none; }
+.bell { order: 4; position: relative; flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--field); cursor: pointer; }
+.bell:hover { background: var(--wash); }
+.bell svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bell span { position: absolute; top: -7px; right: -7px; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--bad); color: var(--panel); font-size: .78rem; font-weight: 700; line-height: 20px; text-align: center; }
+.bell span[hidden] { display: none; }
+.inbox { list-style: none; margin: 0; padding: 0; display: grid; }
+dialog .inbox { margin-top: 18px; }
+.inbox .off { margin: -8px -8px 0 0; }
+.inbox li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+.inbox li:first-child { border-top: 0; padding-top: 0; }
+.inbox .dot { margin-top: 7px; }
+.inbox p { overflow-wrap: anywhere; }
+.inbox .quiet { font-size: .9rem; }
+.inbox .new { font-weight: 700; }
+.inbox .btns { justify-content: flex-start; margin-top: 8px; }
 
 .frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 1240px; margin: 0 auto; padding: 24px; }
 nav { position: sticky; top: 76px; align-self: start; display: grid; gap: 2px; }
@@ -37,6 +52,7 @@ nav button[aria-current=page] { background: var(--wash); font-weight: 600; }
 .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--off); }
 .dot.ok { background: var(--ok); border-color: var(--ok); }
 .dot.warning, .dot.needs_setup, .dot.starting { background: var(--warn); border-color: var(--warn); }
+.dot.news { background: var(--accent); border-color: var(--accent); }
 .dot.error { background: var(--bad); border-color: var(--bad); }
 nav .dot { margin-left: auto; }
 
@@ -115,9 +131,14 @@ dialog video { width: 100%; background: #000; border-radius: 8px; aspect-ratio: 
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(520px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 8px; background: var(--ink); color: var(--panel); opacity: 0; pointer-events: none; transition: opacity .2s; }
 #toast.show { opacity: 1; }
 
+.off { width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--soft); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.off:hover { background: var(--wash); }
+
 @media (max-width: 820px) {
   .top { flex-wrap: wrap; padding: 10px 16px; }
   .menu { display: flex; align-items: center; gap: 10px; margin-left: auto; min-height: 42px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-weight: 600; cursor: pointer; }
+  .bell { order: 2; }
+  .menu { order: 1; }
   .summary { order: 3; flex-basis: 100%; margin: 0; }
   .frame { display: block; padding: 16px; }
   nav { display: none; position: static; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; margin-bottom: 16px; }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+
+- **Notifications are now on HomeLink's own page**, behind the bell at the top. They no longer fill up Home Assistant's notifications, and what earlier versions left there is taken away once.
+- **A restart brings no new messages.** HomeLink remembers which problems you know already.
+- A problem that comes and goes stays one line, with how often it happened, and it says when it works again. "Take a look" opens the right section. You can remove one message or all of them.
+- The Cloudflare Tunnel card now says so when Home Assistant has banned your own home's address after wrong passwords, and how to undo that. Before, it only said "error 403".
+- Alerts to your phone still work as you set them under Security. If you want them in Home Assistant's notifications too, there is a switch for that. It's off.
+
 ## 0.15.0
 
 - **One voice everywhere.** After you chose another voice, short answers such as "Done" could go on in the old one, while longer sentences used the new one. Home Assistant keeps the sound of every sentence and plays it again, and it can't tell that the voice has changed. HomeLink now has it forget those sounds when you choose another voice, and after the backup voice has spoken.

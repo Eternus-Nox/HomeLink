@@ -199,7 +199,7 @@ class Backups(Module):
             try:
                 await self.make("HomeLink")
             except HLError as err:
-                self.core.notify("backups", "The backup failed", self.safe(err))
+                self.core.notify("backups", "The backup failed", self.safe(err), follows=True)
                 if self._busy.locked():  # somebody pressed “Back up now” just before: that one counts
                     await asyncio.sleep(60 * self.core.poll)
 
@@ -525,6 +525,6 @@ class Backups(Module):
             await work
         except HLError as err:
             self.job = {}
-            self.core.notify("backups", "Backup problem", self.safe(err))
+            self.core.notify("backups", "Backup problem", self.safe(err), follows=True)
         finally:
             await self.refresh()

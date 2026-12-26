@@ -76,6 +76,7 @@ class World:
         self.spoken: list[str] = []
         self.ports: dict[str, Any] = {"8098/tcp": 8098, "10220/tcp": None, "51820/udp": None, "3478/udp": None, "3478/tcp": None}
         self.restarts = 0
+        self.notes: list[dict[str, Any]] = []
         self.ice: list[dict[str, Any]] = []
         self.cards: list[dict[str, Any]] = [{"interface": "eth0", "primary": True, "enabled": True, "ipv4": {"address": ["192.168.50.10/24"], "gateway": "192.168.50.1"}}]
 
@@ -175,6 +176,8 @@ class World:
         async for message in sock:
             data = json.loads(message.data)
             result: Any = {"config/auth/list": self.users, "get_config": self.config}.get(data["type"])
+            if data["type"] == "persistent_notification/get":
+                result = self.notes
             if data["type"] == "web_rtc/ice_servers":
                 result = self.ice
             if data["type"] == "config_entries/get":

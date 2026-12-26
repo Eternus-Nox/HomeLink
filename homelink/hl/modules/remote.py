@@ -60,6 +60,9 @@ async def is_home_assistant(core: Any, base: str, policy: str) -> str:
     reply = await core.http.request("GET", base.rstrip("/") + "/manifest.json", policy=policy, redirects=2, timeout=12)
     if reply.status == 400:
         raise HLError("Home Assistant doesn't trust the tunnel yet. Add 172.30.33.0/24 as a trusted proxy under Settings → System → Network.")
+    if reply.status == 403 and reply.body.strip() == b"403: Forbidden":  # Home Assistant's own words, not Cloudflare's
+        raise HLError("Home Assistant has banned your home's internet address, because somebody here typed a wrong password too often. "
+                      "Take the address out of ip_bans.yaml in Home Assistant's config folder and restart Home Assistant.")
     if reply.status in (502, 503, 504, 530):
         raise HLError(f"The address works, but nothing answers behind it (error {reply.status})")
     if not reply.ok:

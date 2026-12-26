@@ -89,6 +89,21 @@ class Web(Case):
         self.assertNotIn("tunnel-secret-value", report + export)
         self.assertIn("ha.example.com", export)
 
+    async def test_the_bell(self):
+        self.core.notify("ollama_pull", "Model ready", "x is downloaded")
+        self.core.notify("ollama_pull", "Model ready", "y is downloaded")
+        self.assertEqual((await self.get("/api/overview"))[1]["unread"], 2)
+        first = (await self.get("/api/inbox"))[1]["messages"]
+        self.assertEqual({(m["text"], m["tab"], m["new"]) for m in first}, {("x is downloaded", "ai", True), ("y is downloaded", "ai", True)})
+        self.assertEqual((await self.post("/api/inbox/seen", csrf="wrong"))[0], 403)
+        self.assertEqual((await self.get("/api/inbox", {"X-Remote-User-Id": "u-kid", "X-Remote-User-Groups": "system-users"}))[0], 403)
+        await self.post("/api/inbox/seen")
+        self.assertEqual((await self.get("/api/overview"))[1]["unread"], 0)
+        self.assertEqual([m["id"] for m in (await self.post("/api/inbox/clear", {"id": first[0]["id"]}))[1]["messages"]], [first[1]["id"]])
+        self.assertEqual((await self.post("/api/inbox/clear", {"id": 5}))[0], 400)
+        self.assertEqual((await self.post("/api/inbox/clear"))[1]["messages"], [])
+        self.assertEqual((await self.post("/api/inbox/other"))[0], 404)
+
     async def test_lists_for_drop_downs(self):
         await self.setup("voice", {"stt_main": "", "tts_main": "tcp://127.0.0.1:1"})
         status, body = (await self.get("/api/modules/voice/choices/tts_main_voice"))[:2]

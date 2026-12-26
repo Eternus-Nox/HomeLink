@@ -372,6 +372,15 @@ class Engine:
         writer.close()
 
 
+class BannedAddress(Case):
+    async def test_a_ban_is_told_apart_from_another_403(self):
+        from hl.modules.remote import is_home_assistant
+        for body, words in ((b"403: Forbidden", "banned your home"), (b"<html>Cloudflare</html>", "error 403")):
+            self.outside["https://ha.example.com"] = (403, body)
+            with self.assertRaisesRegex(HLError, words):
+                await is_home_assistant(self.core, "https://ha.example.com", "public")
+
+
 class VoiceListTests(Case):
     """The drop-down with voices."""
 
@@ -609,7 +618,7 @@ class AiTests(Case):
         module = await self.setup("ollama", {"url": self.url, "allow_changes": True})
         for model, title in (("qwen3:4b", "Model ready"), ("bad", "Model download failed")):
             await module.act("pull", {"model": model}, "Sam")
-            await self.until(lambda: any(s[1]["title"] == title for s in self.world.services))
+            await self.until(lambda: any(m["title"] == title for m in self.core.messages()))
         self.assertIn("qwen3:4b", self.fake.models)
         await module.act("delete", {"model": "qwen3:4b"}, "Sam")
         self.assertNotIn("qwen3:4b", self.fake.models)

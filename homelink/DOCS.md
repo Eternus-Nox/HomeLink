@@ -173,7 +173,9 @@ The rating doesn't count one thing. HomeLink also has access to Home Assistant's
 
 ## Alerts
 
-A problem has to last two and a half minutes before you get a message, so a short hiccup stays quiet.
+The bell at the top of the page shows what needs your attention, and what has happened. HomeLink only tells you about a problem that lasts a few minutes. One that comes and goes stays one line, and a restart doesn't make old problems new again.
+
+To get alerts on your phone too, open **Security** → **Settings** and fill in **Also send alerts to**, such as `mobile_app_my_phone`. There you can also have them shown in Home Assistant's notifications. Press **Send a test alert** to try it.
 
 ## Where things are kept
 

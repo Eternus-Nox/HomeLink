@@ -29,6 +29,8 @@ def migrate(data: dict[str, Any]) -> dict[str, Any]:
     data["schema"] = SCHEMA
     for gone in ("homekit", "gpu", "companion"):    # parts that HomeLink had until 0.12 and 0.13
         data.setdefault("modules", {}).pop(gone, None)
+    if isinstance(security := data["modules"].get("security"), dict) and isinstance(security.get("config"), dict):
+        security["config"].pop("notify", None)      # until 0.15 every alert also went to Home Assistant's notifications
     return data
 
 

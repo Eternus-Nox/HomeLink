@@ -48,6 +48,8 @@ class Dashboard:
         app.router.add_post("/api/modules/{id}/settings", self._settings)
         app.router.add_post("/api/modules/{id}/test", self._test)
         app.router.add_post("/api/modules/{id}/actions/{action}", self._action)
+        app.router.add_get("/api/inbox", self._inbox)
+        app.router.add_post("/api/inbox/{what:seen|clear}", self._inbox_change)
         app.router.add_post("/api/cameras/webrtc", self._webrtc)
         return app
 
@@ -133,7 +135,7 @@ class Dashboard:
                 "state": h.state, "message": h.message, "since": h.since, "checked": h.checked, "locked": module.always_on}
 
     async def _overview(self, request: web.Request) -> web.Response:
-        return web.json_response({"version": VERSION, "user": request[NAME], "csrf": self._csrf(request[USER]),
+        return web.json_response({"version": VERSION, "user": request[NAME], "csrf": self._csrf(request[USER]), "unread": self.core.inbox.unread,
                                   "tabs": [{"id": i, "name": n} for i, n in TABS], "modules": [self._health(m) for m in self.core.modules.values()]})
 
     @staticmethod
@@ -240,6 +242,19 @@ class Dashboard:
         if module.running:
             module.spawn(module.refresh(), "refresh")
         return web.json_response(result if isinstance(result, dict) else {"message": result or "Done"})
+
+    async def _inbox(self, _request: web.Request) -> web.Response:
+        return web.json_response({"messages": self.core.messages()})
+
+    async def _inbox_change(self, request: web.Request) -> web.Response:
+        ident = (await self._body(request)).get("id", "")
+        if not isinstance(ident, str):
+            raise HLError("The request can't be read")
+        if request.match_info["what"] == "seen":
+            self.core.inbox.seen()
+        else:
+            self.core.inbox.clear(ident)
+        return web.json_response({"messages": self.core.messages()})
 
     async def _webrtc(self, request: web.Request) -> web.Response:
         data = await self._body(request)

@@ -108,6 +108,26 @@ async function watch(result) {
   } catch (err) { line.textContent = err.message; }
 }
 
+// The bell ----------------------------------------------------------------
+function inbox(list) {
+  const change = (button, what, id) => busy(button, async () => { inbox((await api("inbox/" + what, id ? { id } : {})).messages); count(); });
+  const clear = h("button", { type: "button", class: "btn", onclick: () => change(clear, "clear") }, "Clear all");
+  const line = (m) => {
+    const off = h("button", { type: "button", class: "off", "aria-label": `Remove: ${m.title}`, onclick: () => change(off, "clear", m.id) }, "×");
+    return h("li", {}, h("span", { class: "dot " + ({ open: m.level, solved: "ok" }[m.state] || "news"), "aria-hidden": "true" }),
+      h("div", {}, h("p", { class: m.new && "new" }, m.title), m.text && h("p", {}, m.text),
+        h("p", { class: "quiet" }, { open: "Since ", solved: "Works again since " }[m.state] || "", say({ time: m.time }), m.count > 1 && ` · happened ${m.count} times`),
+        m.tab && m.state !== "solved" && h("div", { class: "btns" }, h("button", { type: "button", class: "btn small", onclick: () => { close(); go(m.tab); } }, "Take a look"))), off);
+  };
+  popup("Notifications", list.length ? h("ul", { class: "inbox" }, list.map(line)) : h("p", { class: "quiet" }, "Nothing here. HomeLink tells you when something needs your attention."),
+    h("div", { class: "btns" }, list.length > 0 && clear, closeButton()));
+}
+const openInbox = () => busy($("bell"), async () => { inbox((await api("inbox")).messages); await api("inbox/seen", {}); info.unread = 0; count(); });
+function count() {
+  $("unread").textContent = info.unread > 99 ? "99+" : info.unread; $("unread").hidden = !info.unread;
+  $("bell").setAttribute("aria-label", info.unread ? `Notifications, ${info.unread} new` : "Notifications");
+}
+
 // Forms -------------------------------------------------------------------
 let ids = 0;
 function field(f, module) {
@@ -257,6 +277,7 @@ function sections() {
 }
 
 function frame() {
+  count();
   const all = sections(), mine = all.filter((s) => !s.locked), bad = all.filter((s) => ["error", "warning", "needs_setup"].includes(s.state)).length;
   $("summary").textContent = `${mine.filter((s) => s.on).length} of ${mine.length} sections on` + (bad ? `, ${bad} need${bad === 1 ? "s" : ""} a look` : "");
   $("where").textContent = info.tabs.find((t) => t.id === tab)?.name || "Overview";
@@ -342,6 +363,7 @@ async function refresh(except) {
 async function tick() { if (!document.hidden && !$("dialog").open) await refresh(); clearTimeout(timer); timer = setTimeout(tick, moving ? 2000 : 10000); }
 
 $("menu").addEventListener("click", () => { const open = $("nav").classList.toggle("open"); $("menu").setAttribute("aria-expanded", String(open)); });
+$("bell").addEventListener("click", openInbox);
 $("dialog").addEventListener("click", (e) => { if (e.target === $("dialog")) close(); });
 $("dialog").addEventListener("close", () => $("dialog").replaceChildren());  // keys that were shown don't stay in the page
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== tab) go(id); });

@@ -349,7 +349,7 @@ class Mcp(Module):
             raise HLError("Too many requests are waiting for approval")
         request = secrets.token_hex(6)
         self.asks[request] = {"tool": name, "by": key["name"], "key": ident, "made": time.time()}
-        self.core.notify("mcp", "An AI assistant asks for approval", f"{key['name']} wants to use {name}. Approve or deny it in HomeLink under AI.")
+        self.core.notify("mcp", "An AI assistant asks for approval", f"{key['name']} wants to use {name}. Approve or deny it in HomeLink under AI.", follows=True)
         return "The owner has been asked to approve this in HomeLink. It has not happened yet."
 
     # client --------------------------------------------------------------------

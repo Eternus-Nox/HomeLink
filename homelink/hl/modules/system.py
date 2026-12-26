@@ -20,7 +20,7 @@ class Security(Module):
     always_on = True
     check_every = 3600
     fields = (
-        Field("notify", "Show alerts in Home Assistant", "bool", True),
+        Field("in_ha", "Also show alerts in Home Assistant's notifications", "bool", False, help="Alerts are always behind the bell at the top of this page."),
         Field("phone", "Also send alerts to", "str", help="A notify action, such as mobile_app_my_phone. Leave empty for none."),
         Field("quiet_minutes", "Minutes before the same alert may repeat", "int", 60, min=5, max=1440),
     )
@@ -52,7 +52,24 @@ class Security(Module):
         out.append(step("Refused requests", True if not refused else None, f"{len(refused)} in the recent record"))
         return out
 
+    async def _tidy(self) -> None:
+        """Take HomeLink's own messages out of Home Assistant's list when they don't belong there."""
+        if self.cfg["in_ha"]:
+            self.state["in_ha"] = True
+        elif self.state.get("in_ha") is not False:
+            for item in await self.core.ha.ws1({"type": "persistent_notification/get"}) or []:
+                if str(ident := item.get("notification_id", "")).startswith("homelink_"):
+                    await self.core.ha.service("persistent_notification", "dismiss", {"notification_id": ident})
+            self.state["in_ha"] = False
+        else:
+            return
+        self.save_state()
+
     async def check(self) -> tuple[str, str]:
+        try:
+            await self._tidy()
+        except HLError as err:
+            self.log.info("Home Assistant's notifications couldn't be tidied yet: %s", self.safe(err))
         bad = [f["name"] for f in await self.findings() if f["ok"] is False]
         return (WARNING, f"Look at: {', '.join(bad)}") if bad else (OK, "Nothing needs your attention")
 
@@ -64,8 +81,10 @@ class Security(Module):
             {"cells": [when(e["time"]), e["actor"], e["action"], e["target"], e["result"]]} for e in self.core.audit.tail(100)])]}
 
     async def act(self, action: str, params: dict[str, Any], user: str) -> str:
-        await self.core.send_alert("HomeLink", "This is a test alert.", "test")
-        return "Sent"
+        self.core.inbox.news("security_test", "Test alert", "This is what an alert looks like.", 0)
+        if wrong := await self.core.send_alert("HomeLink", "This is a test alert.", "test"):
+            raise HLError(f"It's behind the bell at the top, but it couldn't be sent on. {wrong}")
+        return f"Look behind the bell at the top{', and on your phone' if self.cfg['phone'] else ''}"
 
 
 class Diagnostics(Module):
