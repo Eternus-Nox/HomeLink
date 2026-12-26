@@ -4,7 +4,7 @@ HomeLink runs in a real home, on Home Assistant OS, since 24 December 2026. It w
 
 ## In a real home
 
-Home Assistant 2026.12.3 on Home Assistant OS 18.4, in a virtual machine (amd64). This comes from the logs of HomeLink and Home Assistant.
+Home Assistant 2026.12.3 on Home Assistant OS 18.4, in a virtual machine (amd64). This comes from the logs of HomeLink and Home Assistant, and where it says so, from the person who lives there.
 
 | What | Seen working |
 |---|---|
@@ -15,7 +15,8 @@ Home Assistant 2026.12.3 on Home Assistant OS 18.4, in a virtual machine (amd64)
 | Backups | A real, encrypted backup of 1.4 GB was made, and backups were opened and checked |
 | Cameras | Signs in to a real Vigilume, lists its cameras and notices when one drops out |
 | HomeKit | Sees the real HomeKit bridges running |
-| WireGuard and TURN | Both servers run with their ports open. See below for what isn't confirmed yet. |
+| WireGuard | The server runs with its port open, and a phone works through it (reported by the owner) |
+| Cameras away from home | Live video plays on a public network (reported by the owner), with the TURN server running |
 
 **What it showed:** the small AI also answers when a voice device wakes up by mistake, and it can miss what you meant when the speech was heard wrong.
 
@@ -64,8 +65,7 @@ HomeLink 0.11.1, 25 December 2026 (UTC). 0.11.1 only corrects the dates of the f
 
 These may work, but there is no proof on this page yet.
 
-- A phone connecting through WireGuard, over mobile data and a real router, and over IPv6
-- Camera video through the TURN server to a phone away from home, and Vigilume's live video in HomeLink on a phone
+- WireGuard over IPv6
 - Restoring a real backup. In the lab the request was accepted, but nothing was restored.
 - Pairing with an iPhone through HomeKit, and notifications from HomeLink on a phone
 - Changing real DNS records, real failover, and a real Tailscale connection
@@ -89,13 +89,13 @@ These may work, but there is no proof on this page yet.
 | HL-08 | Voice | Home, with Whisper and Piper |
 | HL-09 | Graphics card | Lab, with made-up numbers |
 | HL-10 | Ollama | Lab, with a stand-in server |
-| (new) | TURN server | Lab, with a real browser. Runs at home, video from outside not confirmed. |
-| (new) | WireGuard | Lab, with official clients. Runs at home, a real phone not confirmed. |
+| (new) | TURN server | Home |
+| (new) | WireGuard | Home, with a phone |
 | (new) | Assistant | Home, with Qwen3 1.7B |
 | HL-11 | MCP | Lab |
 | HL-12 | HomeKit | Home, without pairing |
 | HL-13 | Phone apps | Home, the outside address |
-| HL-14 | Cameras | Home for the camera list, Lab for live video |
+| HL-14 | Cameras | Home, also on a public network |
 | HL-15 | Security, record, alerts | Home, without alerts on a phone |
 | HL-16 | Settings, moving, undo | Home for settings, Lab for the rest |
 
