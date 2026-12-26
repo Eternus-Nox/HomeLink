@@ -78,6 +78,8 @@ class World:
         self.ports: dict[str, Any] = {"8098/tcp": 8098, "10220/tcp": None, "51820/udp": None, "3478/udp": None, "3478/tcp": None}
         self.restarts = 0
         self.ice: list[dict[str, Any]] = []
+        self.registry: dict[str, list[dict[str, Any]]] = {"config/entity_registry/list": [], "config/device_registry/list": []}
+        self.extra: Any = None  # answers for one test: (method, path, body) for REST, ("WS", type, message) for the WebSocket
         self.cards: list[dict[str, Any]] = [{"interface": "eth0", "primary": True, "enabled": True, "ipv4": {"address": ["192.168.50.10/24"], "gateway": "192.168.50.1"}}]
 
     def app(self) -> web.Application:
@@ -142,6 +144,8 @@ class World:
         return no("Not found", 404)
 
     async def ha(self, method: str, path: str, body: Any) -> web.Response:
+        if self.extra and (answer := self.extra(method, path, body)) is not None:
+            return web.json_response(answer[1], status=answer[0])
         if path == "/config":
             return web.json_response(self.config)
         if path == "/conversation/process":
@@ -188,6 +192,10 @@ class World:
                 result = {"exposed_entities": self.exposed}
             if data["type"] == "config/area_registry/list":
                 result = self.areas
+            if data["type"] in self.registry:
+                result = self.registry[data["type"]]
+            if self.extra and (answer := self.extra("WS", data["type"], data)) is not None:
+                result = answer
             await sock.send_json({"id": data["id"], "type": "result", "success": True, "result": result})
         return sock
 

@@ -664,22 +664,6 @@ class McpTests(Case):
 
 
 class HomeTests(Case):
-    async def test_homekit(self):
-        module = await self.setup("homekit")
-        self.assertEqual((await module.check())[0], "needs_setup")
-        self.world.entries["homekit"] = [{"entry_id": "e1", "title": "HASS Bridge:21063", "state": "loaded"}]
-        self.assertEqual((await module.check())[0], "ok")
-        self.assertIn("shares 1 entities", await module.preview("create", {"domains": "light"}, "Sam"))
-        self.assertIn("locks", await module.preview("create", {"domains": "light, lock"}, "Sam"))
-        for bad in ("", "camera", "light; rm"):
-            with self.assertRaises(HLError):
-                await module.preview("create", {"domains": bad}, "Sam")
-        self.world.states = [{"entity_id": f"light.l{i}", "state": "on"} for i in range(150)]
-        with self.assertRaisesRegex(HLError, "150"):
-            await module.act("create", {"domains": "light"}, "Sam")
-        with self.assertRaises(HLError):
-            await module.act("reload", {"id": "../../x"}, "Sam")
-
     async def test_phones(self):
         module = await self.setup("companion")
         self.assertEqual((await module.check())[0], "warning")

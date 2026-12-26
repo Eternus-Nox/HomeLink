@@ -7,6 +7,7 @@ here=$(cd "$(dirname "$0")/.." && pwd); out=$(cd "${1:-.}" && pwd)
 version=$(sed -n 's/^version: "\(.*\)"/\1/p' "$here/homelink/config.yaml"); zip="$out/HomeLink-$version.zip"
 [ -e "$zip" ] && { echo "$zip is already there"; exit 1; }
 work=$(mktemp -d); cp -a "$here" "$work/HomeLink"
+rm -rf "$work/HomeLink/.git" "$work/HomeLink/.gitignore" "$work/HomeLink/.gitattributes"
 find "$work" \( -name __pycache__ -o -name .ruff_cache \) -prune -exec rm -r {} +
 stamp=$(TZ=UTC date -d '12 hours ago' '+%Y-%m-%d %H:%M:00')
 export TZ=UTC; find "$work" -depth -exec touch -d "$stamp" {} +

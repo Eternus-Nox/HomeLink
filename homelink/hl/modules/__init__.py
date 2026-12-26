@@ -2,7 +2,8 @@ from .ai import Gpu, Mcp, Ollama
 from .assistant import Assistant
 from .backups import Backups
 from .cameras import Cameras
-from .home import Companion, HomeKit
+from .home import Companion
+from .homekit import HomeKit
 from .network import Domains, Tailscale
 from .remote import Failover, Tunnel
 from .system import Administration, Diagnostics, Security

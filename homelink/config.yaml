@@ -1,5 +1,5 @@
 name: HomeLink
-version: "0.11.1"
+version: "0.12.0"
 slug: homelink
 description: One place for remote access, backups, voice, AI, cameras and webhooks, all run from your own home
 arch:

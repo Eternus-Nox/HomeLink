@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0
+
+- **Up to 6 HomeKit bridges.** Press "Add bridges", choose how many, and HomeLink shares your devices out between them by room or by kind. You see what goes where before anything is made.
+- Devices that are in Apple Home already are left out, so nothing shows up twice. No bridge gets more than the 149 devices that Apple allows.
+- The card lists every bridge with how many devices it holds and whether it's paired. You can restart and delete a bridge there. Deleting asks first.
+- **Add new devices** puts things you got later on the bridge of their room.
+- TVs, cameras and locks with a connection of their own are in a separate list, and don't count as bridges.
+- HomeLink warns when a bridge is full, because Home Assistant then leaves devices out without telling you.
+- HomeLink waits until a bridge has started before it changes it, and checks afterwards that it holds the right devices. Otherwise Home Assistant can keep running the old one.
+
 ## 0.11.1
 
 - Fixed: after you copied HomeLink to your apps folder, "Check for updates" could find nothing. The files in the package had a date in the future for everybody west of Greenwich, so Home Assistant saw no change. Nothing else is different from 0.11.0.
