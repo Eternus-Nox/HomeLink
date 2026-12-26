@@ -1,5 +1,26 @@
 # What was tested
 
+HomeLink runs in a real home, on Home Assistant OS, since 24 December 2026. It was also tested in a lab before every version. This page keeps the two apart.
+
+## In a real home
+
+Home Assistant 2026.12.3 on Home Assistant OS 18.4, in a virtual machine (amd64). This comes from the logs of HomeLink and Home Assistant.
+
+| What | Seen working |
+|---|---|
+| Installing and updating | Built and started by the real Supervisor. Updated from 0.7.0 through 0.7.1, 0.9.0 and 0.10.0 to 0.11.1, and what was set up stayed on. |
+| Cloudflare Tunnel | The real cloudflared connected to Cloudflare with 4 connections, and the outside address reached Home Assistant |
+| Voice | The only voice assistant of the house, with the real Whisper and Piper, on voice devices in several rooms |
+| Assistant | Qwen3 1.7B was downloaded, runs on the processor, answers questions and turned off lights when asked |
+| Backups | A real, encrypted backup of 1.4 GB was made, and backups were opened and checked |
+| Cameras | Signs in to a real Vigilume, lists its cameras and notices when one drops out |
+| HomeKit | Sees the real HomeKit bridges running |
+| WireGuard and TURN | Both servers run with their ports open. See below for what isn't confirmed yet. |
+
+**What it showed:** the small AI also answers when a voice device wakes up by mistake, and it can miss what you meant when the speech was heard wrong.
+
+## In the lab
+
 HomeLink 0.11.1, 25 December 2026 (UTC). 0.11.1 only corrects the dates of the files in the package. The rows that say 0.11.1 were run on its packaged files. The rows with an older version in them were run on that version, and everything else on the packaged files of 0.11.0.
 
 | Test | Result | What it used |
@@ -31,7 +52,7 @@ HomeLink 0.11.1, 25 December 2026 (UTC). 0.11.1 only corrects the dates of the f
 | Python packages for amd64 and aarch64 | All there | Downloaded with their checksums |
 | AppArmor profile | Valid | apparmor_parser. Its rules weren't enforced on the test computer. |
 
-## Real, and not real
+## Real, and not real, in the lab
 
 **Real in the whole-app test:** Home Assistant and its Wyoming, Ollama and HomeKit Bridge integrations, an automation, the official Wyoming and MCP libraries, a WebDAV server, encrypted backup files made with Home Assistant's own library, WebRTC video, and the cloudflared program.
 
@@ -39,46 +60,43 @@ HomeLink 0.11.1, 25 December 2026 (UTC). 0.11.1 only corrects the dates of the f
 
 **Stand-ins:** the Supervisor (with the permission rules and request checks from its real source), Ollama, go2rtc's web interface, the speech engines, the WireGuard app, and Home Assistant's actions to start and stop apps. The Cloudflare DNS API, Globalping, DNS over HTTPS, Kokoro, Frigate and the TURN server were only imitated in unit tests.
 
-## Not tested
+## Not confirmed yet
 
-- An installation on real Home Assistant OS, and the rating as shown there
-- A working tunnel through Cloudflare, and remote access over mobile data. The program was started with a made-up token, and there was no internet.
-- cloudflared 2026.12.2, which the app installs. The test used 2026.3.0, built from source.
-- The official Python and cloudflared images. They couldn't be downloaded, so the container used a stand-in base.
+These may work, but there is no proof on this page yet.
+
+- A phone connecting through WireGuard, over mobile data and a real router, and over IPv6
+- Camera video through the TURN server to a phone away from home, and Vigilume's live video in HomeLink on a phone
+- Restoring a real backup. In the lab the request was accepted, but nothing was restored.
+- Pairing with an iPhone through HomeKit, and notifications from HomeLink on a phone
+- Changing real DNS records, real failover, and a real Tailscale connection
+- Kokoro, Ollama on a server of your own, a graphics card, Frigate and coturn
 - Running on aarch64
-- The TURN server on a real phone, through a real router, and with Vigilume (its go2rtc was tested on its own)
-- WireGuard on a real iPhone or Android phone, through a real router, over IPv6, and on aarch64. Saving the profile inside the Home Assistant phone app.
-- Real Qwen3 models: how good their answers are, and downloading them from Hugging Face. The download was tested against a local server, with breaks and damaged files.
-- Real Whisper, Piper (the voice list is the real one of Piper 2.5.7, the sound isn't), Kokoro, Ollama models or a graphics card
-- Pairing with an iPhone, and notifications on a real phone
-- Restoring a real backup. The request was accepted, but nothing was restored.
-- Changing real DNS records, real failover, a real Tailscale or WireGuard connection
-- Your own Vigilume and cameras, and Frigate and coturn themselves
+- Weeks of use without trouble
 
 ## Where the requirements stand
 
-"Lab" means it worked in the tests above. Nothing is proven in a real home yet, so this isn't version 1.0.0.
+"Home" means that it works in a real home, "Lab" that it worked in the tests above. Version 1.0.0 comes when the list above is done.
 
 | ID | Module | State |
 |---|---|---|
-| HL-01 | Dashboard | Lab |
-| HL-02 | Cloudflare | Lab, without a real tunnel |
+| HL-01 | Dashboard | Home |
+| HL-02 | Cloudflare | Home |
 | HL-03 | Tailscale | Lab, with a stand-in app |
 | HL-04 | Domains, DNS, TLS | Unit tests. Certificates are renewed by Cloudflare or your own server, not by HomeLink. |
 | HL-05 | Failover | Unit tests |
-| HL-06 | Backups | Lab, without a real restore |
+| HL-06 | Backups | Home, without a real restore |
 | HL-07 | Webhooks | Lab |
-| HL-08 | Voice | Lab, with stand-in engines |
+| HL-08 | Voice | Home, with Whisper and Piper |
 | HL-09 | Graphics card | Lab, with made-up numbers |
 | HL-10 | Ollama | Lab, with a stand-in server |
-| (new) | TURN server | Lab, with a real browser |
-| (new) | WireGuard | Lab, with official clients |
-| (new) | Assistant | Lab, without a real model |
+| (new) | TURN server | Lab, with a real browser. Runs at home, video from outside not confirmed. |
+| (new) | WireGuard | Lab, with official clients. Runs at home, a real phone not confirmed. |
+| (new) | Assistant | Home, with Qwen3 1.7B |
 | HL-11 | MCP | Lab |
-| HL-12 | HomeKit | Lab, without pairing |
-| HL-13 | Phone apps | Lab, without a phone |
-| HL-14 | Cameras | Lab, on one network |
-| HL-15 | Security, record, alerts | Lab |
-| HL-16 | Settings, moving, undo | Lab |
+| HL-12 | HomeKit | Home, without pairing |
+| HL-13 | Phone apps | Home, the outside address |
+| HL-14 | Cameras | Home for the camera list, Lab for live video |
+| HL-15 | Security, record, alerts | Home, without alerts on a phone |
+| HL-16 | Settings, moving, undo | Home for settings, Lab for the rest |
 
 The requirements also ask for a mode for Home Assistant Container, without the Supervisor. That isn't built.

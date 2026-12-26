@@ -1,6 +1,6 @@
 # HomeLink
 
-A Home Assistant app that brings remote access, networking, backups, AI, voice, HomeKit, cameras and webhooks to one admin page. Experimental, version 0.11.1.
+A Home Assistant app that brings remote access, networking, backups, AI, voice, HomeKit, cameras and webhooks to one admin page. Version 0.11.1, still experimental. It runs in a real home on Home Assistant OS.
 
 - [Install](INSTALL.md)
 - [Guide](homelink/DOCS.md)
