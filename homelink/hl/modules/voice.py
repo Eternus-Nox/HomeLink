@@ -20,6 +20,11 @@ CHUNK = 4096
 KOKORO = {"a": "en-US", "b": "en-GB", "e": "es", "f": "fr-FR", "h": "hi", "i": "it", "j": "ja", "p": "pt-BR", "z": "zh"}
 FETCH = 180  # seconds that a new voice may take to download
 MAX_TEXT, MAX_SECONDS, MAX_SOUND = 6000, 60, 60_000_000
+# The end of the wake word is often heard as a word of its own ("Hey Jarvis, turn on..." becomes "Service, turn on...").
+# It is only taken off right before a word that starts a command, so ordinary sentences stay as they were said.
+WAKE = r"(?:hey|hi|okay|ok|oh|uh|um|and|so|well|just|this|try|tell|service|jarvis|travis|drivers|let's|alexa|computer|nabu|mycroft)"
+START = r"(?:turn|switch|shut|set|dim|brighten|make|change|open|close|lock|unlock|start|stop|cancel|pause|resume|play|skip|add|announced?|broadcast|what|what's|when|where|who|how)"
+LEFTOVER = re.compile(rf"^(?:{WAKE}[\s,.!?]+){{1,3}}(?={START}\b)", re.I)
 
 
 @dataclass
@@ -47,6 +52,8 @@ class Voice(Module):
         Field("tts_backup", "Text to speech, backup", "str"),
         Field("tts_backup_voice", "Backup voice", "choice"),
         Field("language", "Language", "str", "en"),
+        Field("tidy", "Tidy up what was heard", "bool", True,
+              help="Takes off leftovers of the wake word, so that “Service, turn on the light” becomes “Turn on the light”."),
         Field("timeout", "Seconds of silence before the backup takes over", "int", 8, min=2, max=60),
     )
     actions = (
@@ -63,6 +70,7 @@ class Voice(Module):
         self.failures = {"stt": 0, "tts": 0}
         self.clients: set[asyncio.StreamWriter] = set()
         self.fetching = ""
+        self.fetched = False
 
     def _address(self, value: str, stt: bool) -> tuple[str, str]:
         if value.startswith("tcp://"):
@@ -207,6 +215,9 @@ class Voice(Module):
                         async for piece in pieces:
                             if not size:
                                 self.used["tts"] = "backup" if number else "main"
+                                if number and not self.state.get("mixed"):
+                                    self.state["mixed"] = True
+                                    self.save_state()
                             size += len(piece.data)
                             if size > MAX_SOUND:
                                 raise HLError("The speech is far too long")
@@ -251,6 +262,29 @@ class Voice(Module):
             raise HLError("That voice gave no sound")
         return Audio(whole.rate, whole.width, whole.channels, bytes(data))
 
+    def tidy(self, text: str) -> str:
+        """What was meant for the house, without the end of the wake word in front of it."""
+        if not self.cfg["tidy"]:
+            return text
+        short = LEFTOVER.sub("", text)
+        short = re.sub(r"^announced\b", "Announce", short, flags=re.I)  # nobody gives a command in the past tense
+        return short[:1].upper() + short[1:] if short != text else text
+
+    async def _forget_old_sound(self) -> None:
+        """Home Assistant keeps the sound of every sentence and plays it again next time.
+        It can't know that HomeLink speaks with another voice now, so short answers would stay in the old one."""
+        now = [list(engine) for engine in self.engines("tts")]
+        if not now or self.state.get("voice") == now and not (self.state.get("mixed") and self.used.get("tts") == "main"):
+            return
+        try:
+            await self.core.ha.rest("POST", "/services/tts/clear_cache", {})
+        except HLError as err:
+            self.log.info("The old voice may still be heard for a while: %s", self.safe(err))
+            return
+        self.state["voice"], self.state["mixed"] = now, self.used.get("tts") == "backup"
+        self.save_state()
+        self.log.info("Home Assistant forgot the sentences it had kept in another voice")
+
     async def listen(self, audio: Audio, language: str = "") -> str:
         async def one(address: str) -> str:
             reader, writer = await self._open(address)
@@ -283,7 +317,7 @@ class Voice(Module):
                 self.log.warning("%s", self.safe(err))
             else:
                 self.used["stt"] = "backup" if number else "main"
-                return text
+                return self.tidy(text)
         raise HLError(". ".join(errors))
 
     # serving Home Assistant ----------------------------------------------------
@@ -296,7 +330,7 @@ class Voice(Module):
 
     async def _fetch(self) -> None:
         """Let the engine load your voice now. Piper downloads a new one first, and nobody should have to wait for that in the kitchen."""
-        self.fetching = ""
+        self.fetching, self.fetched = "", False
         for kind, address, voice in self.engines("tts"):
             if kind != "wyoming" or not voice:
                 continue
@@ -311,6 +345,7 @@ class Voice(Module):
             except TimeoutError:
                 self.log.warning("The voice %s isn't ready yet", voice)
         self.fetching = ""
+        self.fetched = True
         await self.refresh()
 
     async def on_stop(self) -> None:
@@ -394,6 +429,8 @@ class Voice(Module):
                     await self._alive(kind, address)
                 except HLError as err:
                     bad.append((group, number, f"{label}{' backup' if number else ''}: {err}"))
+        if self.fetched:  # only once the new voice is really there
+            await self._forget_old_sound()
         dead = [g for g in ("stt", "tts") if self.engines(g) and len([b for b in bad if b[0] == g]) == len(self.engines(g))]
         text = ". ".join(b[2] for b in bad)
         busy = f"Getting the voice {self.fetching} ready" if self.fetching else ""

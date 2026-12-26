@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- **One voice everywhere.** After you chose another voice, short answers such as "Done" could go on in the old one, while longer sentences used the new one. Home Assistant keeps the sound of every sentence and plays it again, and it can't tell that the voice has changed. HomeLink now has it forget those sounds when you choose another voice, and after the backup voice has spoken.
+- **Leftovers of the wake word are taken off.** "Hey Jarvis, turn on the light" was sometimes heard as "Service, turn on the light", and then nothing understood it. HomeLink takes such a word off when a command follows. You can turn this off under Voice: "Tidy up what was heard".
+
 ## 0.14.0
 
 - **Less to look at.** The Phones section and the Graphics card are gone. Your phones work as before, because HomeLink only looked at them.

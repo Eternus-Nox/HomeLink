@@ -1,2 +1,2 @@
 """HomeLink: one admin panel for remote access, backups, voice, AI and cameras in Home Assistant."""
-VERSION = "0.14.0"
+VERSION = "0.15.0"

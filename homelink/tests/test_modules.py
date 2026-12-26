@@ -463,6 +463,60 @@ class VoiceTests(Case):
             self.assertEqual(module.used["tts"], "backup")
             self.assertEqual((await self.ask(module, Event("synthesize", {"text": "x"})))[-1].type, "audio-stop")
 
+    async def test_another_voice_also_speaks_the_short_answers(self):
+        """Home Assistant keeps the sound of "Done" and would go on playing it in the old voice."""
+        clears = lambda: len([1 for name, _body in self.world.services if name == "tts/clear_cache"])  # noqa: E731
+        engine, backup = Engine(), Engine()
+        module = await self.setup("voice", {"stt_main": "", "tts_main": await engine.start(), "tts_main_voice": "ryan", "tts_backup": await backup.start(), "timeout": 2})
+        await self.until(lambda: clears() == 1)
+        await self.setup("voice", {"language": "en-GB"})  # the same voice: nothing to forget
+        await self.until(lambda: module.fetched)
+        await module.check()
+        self.assertEqual(clears(), 1)
+        await self.setup("voice", {"tts_main_voice": "alan"})
+        await self.until(lambda: clears() == 2)
+        engine.mode = "drop"  # the backup speaks for a while, in its own voice
+        await module.speak("Done")
+        await module.check()
+        self.assertEqual((module.used["tts"], clears()), ("backup", 2))
+        engine.mode = "ok"
+        await module.speak("Hello")
+        await module.check()
+        await module.check()
+        self.assertEqual((module.used["tts"], clears()), ("main", 3))
+
+    async def test_old_sound_is_forgotten_later_when_home_assistant_is_not_ready(self):
+        engine, real, calls = Engine(), self.core.ha.rest, []
+
+        async def rest(method, path, body=None, timeout=30):
+            calls.append(path)
+            if len(calls) == 1:
+                raise HLError("Home Assistant answered with error 502")
+            return await real(method, path, body, timeout)
+        self.core.ha.rest = rest
+        module = await self.setup("voice", {"stt_main": "", "tts_main": await engine.start()})
+        await self.until(lambda: calls)
+        self.assertEqual((await module.check())[0], "ok")
+        await module.check()
+        self.assertEqual([c for c in calls if "tts" in c], ["/services/tts/clear_cache"] * 2)
+
+    async def test_leftovers_of_the_wake_word(self):
+        engine = Engine()
+        module = await self.setup("voice", {"stt_main": await engine.start(), "tts_main": ""})
+        for heard, meant in (("Service turn kitchen to 100%.", "Turn kitchen to 100%."), ("Just turn off kitchen.", "Turn off kitchen."),
+                             ("Hey, Jarvis, turn on the light", "Turn on the light"), ("Tell announce Sam, your food's ready.", "Announce Sam, your food's ready."),
+                             ("Announced to the kitchen hello.", "Announce to the kitchen hello."), ("Let's turn on the bathroom light.", "Turn on the bathroom light."),
+                             # these are left alone
+                             ("Tell the kitchen dinner is ready.", "Tell the kitchen dinner is ready."), ("This is nice.", "This is nice."), ("turn on the light", "turn on the light"),
+                             ("Just a moment.", "Just a moment."), ("Is it announced yet?", "Is it announced yet?"), ("Turn on the service light", "Turn on the service light"), ("Hello.", "Hello."), ("", "")):
+            self.assertEqual(module.tidy(heard), meant)
+        engine.text = "Service, turn on the light."
+        fmt = {"rate": 16000, "width": 2, "channels": 1}
+        talk = (Event("transcribe", {}), Event("audio-start", fmt), Event("audio-chunk", fmt, b"ab" * 3000), Event("audio-stop"))
+        self.assertEqual((await self.ask(module, *talk))[0].data["text"], "Turn on the light.")
+        await self.setup("voice", {"tidy": False})
+        self.assertEqual((await self.ask(module, *talk))[0].data["text"], "Service, turn on the light.")
+
     async def test_kokoro_and_its_errors(self):
         seen, mode = [], ["ok"]
 

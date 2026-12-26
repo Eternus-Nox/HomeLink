@@ -49,7 +49,9 @@ Give each route a name, a DNS target and an address that always tests that one r
 
 Install the **Piper** and **Whisper** apps, or enter the addresses of other engines. Press **Add to Home Assistant**, then choose HomeLink under Settings → Voice assistants. With Kokoro or a second Piper as the backup engine, your assistants keep talking when one of them stops.
 
-**Choosing a voice.** Press **Try a voice**, pick one from the list and listen. To keep it, choose it under **Settings** → **Voice** and save. All voice assistants that use HomeLink then speak with it. Piper downloads a new voice first (about 60 MB), and HomeLink lets it do that when you save.
+**Choosing a voice.** Press **Try a voice**, pick one from the list and listen. To keep it, choose it under **Settings** → **Voice** and save. All voice assistants that use HomeLink then speak with it. Piper downloads a new voice first (about 60 MB), and HomeLink lets it do that when you save. For a calm British man, try **Alan** (en-GB).
+
+**Tidy up what was heard.** The end of the wake word sometimes ends up in front of your command ("Service, turn on the light"). HomeLink takes it off when a command follows. Everything else stays as it was said.
 
 ## Webhooks
 
