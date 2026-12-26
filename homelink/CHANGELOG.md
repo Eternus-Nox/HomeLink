@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+- **Less to look at.** The Phones section and the Graphics card are gone. Your phones work as before, because HomeLink only looked at them.
+- The Cloudflare Tunnel card already checked that your address reaches Home Assistant. Now it also tells you when the phone apps use another address than the tunnel's.
+- Whether an AI model runs on a graphics card is still on the Ollama card. To try a notification, use "Send a test alert" under Security.
+
 ## 0.13.0
 
 - **HomeKit is out of HomeLink.** The section with the phone apps is now called "Phones".

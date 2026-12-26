@@ -69,7 +69,7 @@ class Rights(Case):
 
 class Crashes(Case):
     async def test_a_broken_check_is_shown_and_the_checks_go_on(self):
-        module = self.core.module("gpu")
+        module = self.core.module("vpn")
         answers = [KeyError("x"), TypeError("y"), ("ok", "Fine")]
 
         async def check():
@@ -79,12 +79,12 @@ class Crashes(Case):
             return answer
         module.check = check
         with mock.patch.object(module, "check_every", 0.02):
-            await self.setup("gpu")
+            await self.setup("vpn")
             await self.until(lambda: module.health.state == "ok")
         self.assertEqual(answers, [])
 
     async def test_a_dead_worker_is_visible_and_started_again(self):
-        module, runs = self.core.module("gpu"), []
+        module, runs = self.core.module("vpn"), []
 
         async def worker():
             runs.append(1)
@@ -96,7 +96,7 @@ class Crashes(Case):
             module.spawn(worker(), "worker")
         module.on_start = on_start
         self.core.poll = 0.01
-        await self.setup("gpu")
+        await self.setup("vpn")
         await self.until(lambda: module.crashed)
         await module.refresh()  # a good check doesn't hide the dead worker
         self.assertEqual(module.health.state, "error")
@@ -107,11 +107,11 @@ class Crashes(Case):
     async def test_one_module_that_can_not_start_does_not_stop_the_others(self):
         async def boom():
             raise ZeroDivisionError
-        self.core.store.update("gpu", enabled=True, config=self.core.module("gpu").cfg)
-        self.core.module("gpu").on_start = boom
+        self.core.store.update("vpn", enabled=True, config=self.core.module("vpn").cfg)
+        self.core.module("vpn").on_start = boom
         await self.core.start()
         self.assertTrue(self.core.module("diagnostics").running)
-        self.assertEqual(self.core.module("gpu").health.state, "error")
+        self.assertEqual(self.core.module("vpn").health.state, "error")
 
     async def test_a_module_starts_when_another_one_brings_what_it_needs(self):
         self.outside = {"https://": HLError("no internet"), "https://api.cloudflare.com": Cloudflare()}
@@ -122,11 +122,11 @@ class Crashes(Case):
 
     async def test_stopping_is_quick_even_when_one_module_hangs_for_a_while(self):
         await self.core.start()
-        for ident in ("gpu", "diagnostics", "security"):
+        for ident in ("vpn", "diagnostics", "security"):
             async def slow():
                 await asyncio.sleep(0.4)
             self.core.module(ident).on_stop = slow
-        await self.setup("gpu")
+        await self.setup("vpn")
         start = time.monotonic()
         await self.core.stop()
         self.assertLess(time.monotonic() - start, 1.0)

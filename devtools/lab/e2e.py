@@ -61,9 +61,6 @@ async def main():
         await save("ollama",{"url":f"http://{LAN}:11434"}); st=await test("ollama"); check("Ollama connection and answer", not bad(st),[x["detail"] for x in st])
         st,d=await act("ollama","connect",confirm=True); en=await ha("/config/config_entries/entry"); check("Home Assistant's own Ollama integration is added", st==200 and any(x["domain"]=="ollama" for x in en), d)
         st,d=await act("ollama","connect",confirm=True); check("Adding it twice is explained", st==400 and "already" in d["error"], d)
-        await save("gpu"); st=await test("gpu"); check("Graphics card report", not bad(st),[x["detail"] for x in st][:3])
-        # companion
-        await save("companion"); d=await mod("companion"); check("Reads the real internal and external address", any("ha.example.com" in str(f[1]) for f in d["details"]["facts"]), d["details"]["facts"])
         # mcp server with the official client, and client with the official server
         await save("mcp",{"server":True}); _,d=await act("mcp","add_key",{"name":"lab","scope":"ask"}); key=d["secret"]
         p=await asyncio.create_subprocess_exec("lanv/bin/python","mcpcli.py",key,stdout=-1,stderr=-1); o,e2=await p.communicate(); check("Official MCP client works with HomeLink", p.returncode==0, (o or e2).decode()[-140:])

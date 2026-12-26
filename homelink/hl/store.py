@@ -27,7 +27,8 @@ def migrate(data: dict[str, Any]) -> dict[str, Any]:
             old["enabled"] = False
         old["config"] = {k: v for k, v in config.items() if k == "peers"}
     data["schema"] = SCHEMA
-    data.setdefault("modules", {}).pop("homekit", None)     # until 0.12 HomeLink set up HomeKit bridges
+    for gone in ("homekit", "gpu", "companion"):    # parts that HomeLink had until 0.12 and 0.13
+        data.setdefault("modules", {}).pop(gone, None)
     return data
 
 

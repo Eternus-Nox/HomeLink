@@ -216,6 +216,7 @@ class Tunnel(Module):
         steps = [step("Tunnel program", bool(self.binary), "Found" if self.binary else "Missing"),
                  step("Cloudflare connection", self.connections > 0, f"{self.connections} connections")]
         steps.append(await self._trusted())
+        steps.append(await self._same_address())
         if host:
             steps.append((await attempt(f"Open https://{host}", is_home_assistant(self.core, f"https://{host}", PUBLIC), str))[0])
             if self.cfg["outside_check"]:
@@ -244,11 +245,25 @@ class Tunnel(Module):
             return step(label, False, "It works now, but you still have to confirm the change in Home Assistant, or it goes back by itself")
         return step(label, True, "Yes")
 
+    async def _same_address(self) -> dict[str, Any]:
+        """The phone apps use Home Assistant's own outside address, whatever the tunnel's is."""
+        label, ours = "Phone apps use the tunnel", f"https://{self.cfg['hostname']}"
+        try:
+            theirs = str((await self.core.ha.rest("GET", "/config")).get("external_url") or "").rstrip("/")
+        except HLError as err:
+            return step(label, None, str(err))
+        if theirs.lower() == ours.lower():
+            return step(label, True, "Yes")
+        return step(label, None, (f"Home Assistant's outside address is {theirs}, so the apps use that one." if theirs else "Home Assistant has no outside address.")
+                    + f" For the tunnel, set it to {ours} under Settings → System → Network.")
+
     async def details(self) -> dict[str, Any]:
+        apps = await self._same_address()
         return {"facts": [fact("Address", f"https://{self.cfg['hostname']}" if self.cfg["hostname"] else ""),
                           fact("Connections to Cloudflare", self.connections), fact("Restarts since HomeLink started", self.restarts)],
                 "log": list(self.output)[-60:],
-                "notes": ["Home Assistant must trust the tunnel: Settings → System → Network, turn on reverse proxies and add 172.30.33.0/24. Confirm the change after the restart, or Home Assistant puts the old setting back.",
+                "notes": [*([apps["detail"]] if apps["ok"] is None and self.cfg["hostname"] else []),
+                          "Home Assistant must trust the tunnel: Settings → System → Network, turn on reverse proxies and add 172.30.33.0/24. Confirm the change after the restart, or Home Assistant puts the old setting back.",
                           "In Cloudflare, point the public address to http://homeassistant:8123."]}
 
     async def act(self, action: str, params: dict[str, Any], user: str) -> str:

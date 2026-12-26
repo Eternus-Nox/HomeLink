@@ -8,7 +8,7 @@ HomeLink is experimental. Keep Nabu Casa until everything you need from it has w
 2. Everything is off. Turn on one card, open its **Settings**, save, and press **Test**.
 3. **How to undo this** on every card tells you the way back.
 
-A good order: Backups, Voice, Phone apps, Cloudflare Tunnel.
+A good order: Backups, Voice, Cloudflare Tunnel.
 
 ## Cloudflare Tunnel
 

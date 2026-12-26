@@ -1,4 +1,4 @@
-"""Tunnel, failover, DNS, VPN, voice, AI, phones and cameras, against small stand-in services."""
+"""Tunnel, failover, DNS, VPN, voice, AI and cameras, against small stand-in services."""
 import asyncio
 import json
 import os
@@ -85,6 +85,16 @@ class TunnelTests(Case):
             got = await module.check()
             self.assertEqual(got[0], state)
             self.assertIn(text, got[1])
+
+    async def test_it_tells_when_the_phone_apps_use_another_address(self):
+        module = self.core.module("tunnel")
+        self.core.store.update("tunnel", config={"hostname": "ha.example.com"})
+        for theirs, ok, words in (("https://ha.example.com", True, "Yes"), ("https://HA.example.com/", True, "Yes"), ("https://old.example.com", None, "is https://old.example.com"), (None, None, "no outside address")):
+            self.world.config["external_url"] = theirs
+            found = await module._same_address()
+            self.assertEqual(found["ok"], ok)
+            self.assertIn(words, found["detail"])
+            self.assertEqual(any("set it to https://ha.example.com" in n for n in (await module.details())["notes"]), ok is None)
 
     async def test_it_checks_that_home_assistant_trusts_the_tunnel(self):
         module, ws = self.core.module("tunnel"), self.core.ha
@@ -560,16 +570,6 @@ class AiTests(Case):
 
     async def test_where_models_really_run(self):
         self.assertEqual([placement({"size": 100, "size_vram": v}) for v in (100, 0, 40)], ["All on the graphics card", "All on the processor", "40% on the graphics card, the rest on the processor"])
-        self.world.hardware = [{"dev_path": "/dev/dri/renderD128", "subsystem": "drm", "attributes": {}}, {"dev_path": "/dev/nvidia0", "subsystem": "nvidia", "attributes": {}}]
-        await self.setup("ollama", {"url": self.url})
-        module = await self.setup("gpu", {"expect": True})
-        steps = await module.test()
-        self.assertTrue(all(s["ok"] for s in steps), steps)
-        self.assertIn("20 words", steps[1]["detail"])
-        self.assertIn("no NVIDIA driver", json.dumps(await module.details()))
-        self.fake.vram = 0
-        self.assertFalse((await module.test())[-1]["ok"])
-        self.assertEqual((await module.check())[0], "warning")
 
 
 class McpTests(Case):
@@ -661,21 +661,6 @@ class McpTests(Case):
             await self.module.preview("call_tool", {**want, "tool": "rm"}, "Sam")
         with self.assertRaises(HLError):
             await self.module.act("add_server", {"name": "Bad", "url": "http://supervisor/x", "token": ""}, "Sam")
-
-
-class HomeTests(Case):
-    async def test_phones(self):
-        module = await self.setup("companion")
-        self.assertEqual((await module.check())[0], "warning")
-        self.world.config["external_url"] = "https://ha.example.com"
-        self.outside = {"https://ha.example.com": HA_PAGE}
-        self.assertEqual(await module.check(), ("ok", "The outside address works. 1 phone connected."))
-        self.world.config["external_url"] = "http://ha.example.com"
-        self.assertEqual((await module.check())[0], "error")
-        await module.act("notify", {"target": "mobile_app_phone"}, "Sam")
-        self.assertEqual(self.world.services[-1][0], "notify/mobile_app_phone")
-        with self.assertRaises(HLError):
-            await module.act("notify", {"target": "family"}, "Sam")
 
 
 class TurnServer(asyncio.DatagramProtocol):

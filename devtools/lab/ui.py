@@ -5,8 +5,8 @@ def check(n,ok,d=""): out.append(bool(ok)); print(("PASS " if ok else "FAIL ")+n
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/opt/pw-browsers/chromium-1243/chrome-linux64/chrome",args=["--no-sandbox","--disable-features=WebRtcHideLocalIpsWithMdns"]); errs=[]
     c=b.new_context(viewport={"width":1280,"height":900}); pg=c.new_page(); pg.on("console",lambda m: (m.type in("error","warning") or "HomeLink:" in m.text) and errs.append(m.text)); pg.on("pageerror",lambda e: errs.append(str(e)))
-    pg.goto(U); pg.wait_for_selector(".overview li"); check("Overview lists the 11 sections and no modules", pg.locator(".overview li").count()==11 and "Ollama" not in pg.locator(".overview .name").all_inner_texts(), pg.locator(".overview .name").all_inner_texts()); check("It counts sections", "of 8 sections on" in pg.inner_text("#summary"), pg.inner_text("#summary")); pg.screenshot(path="s1.png")
-    tabs=pg.locator("nav button").all_inner_texts(); check("All 12 sections", len(tabs)==12, tabs)
+    pg.goto(U); pg.wait_for_selector(".overview li"); check("Overview lists the 10 sections and no modules", pg.locator(".overview li").count()==10 and "Ollama" not in pg.locator(".overview .name").all_inner_texts(), pg.locator(".overview .name").all_inner_texts()); check("It counts sections", "of 7 sections on" in pg.inner_text("#summary"), pg.inner_text("#summary")); pg.screenshot(path="s1.png")
+    tabs=pg.locator("nav button").all_inner_texts(); check("All 11 sections", len(tabs)==11, tabs)
     for t in tabs:
         pg.locator("nav button",has_text=t).first.click(); pg.wait_for_function("t=>document.querySelector('h1')?.textContent===t",arg=t); 
         w=pg.evaluate("document.documentElement.scrollWidth-innerWidth"); check(f"“{t}” opens and fits", w<=0 and (t=="Overview" or pg.locator(".card").count()>0), w)

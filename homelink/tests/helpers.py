@@ -66,7 +66,6 @@ class World:
         self.states = [{"entity_id": "light.kitchen", "state": "on"}]
         self.users = [{"id": "u-admin", "name": "Sam", "is_owner": True, "is_active": True, "group_ids": ["system-admin"]},
                       {"id": "u-kid", "name": "Kid", "is_owner": False, "is_active": True, "group_ids": ["system-users"]}]
-        self.hardware: list[dict[str, Any]] = []
         self.word = "app"
         self.jobs: list[dict[str, Any]] | None = None
         self.refused: list[str] = []
@@ -102,8 +101,6 @@ class World:
             return await self.ha(method, path[9:], body)
         if path == "/supervisor/ping":
             return ok()
-        if path == "/hardware/info":
-            return ok({"devices": self.hardware})
         if path == "/addons/self/info":
             return ok({"hostname": "local-homelink", "network": self.ports, "protected": True, "apparmor": "profile"})
         if path == "/network/info":

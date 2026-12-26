@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import ipaddress
-import re
 import ssl
 from typing import Any
 from urllib.parse import quote

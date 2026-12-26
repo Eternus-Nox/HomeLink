@@ -1,4 +1,4 @@
-"""Ollama, graphics card checks, and the Model Context Protocol."""
+"""Ollama and the Model Context Protocol."""
 from __future__ import annotations
 
 import asyncio
@@ -194,66 +194,6 @@ def placement(model: dict[str, Any]) -> str:
         return "Unknown"
     share = round(100 * min(vram, size) / size)
     return "All on the graphics card" if share >= 99 else "All on the processor" if share == 0 else f"{share}% on the graphics card, the rest on the processor"
-
-
-class Gpu(Module):
-    id, tab, name = "gpu", "ai", "Graphics card"
-    about = "Finds graphics cards in this device and measures whether your AI models really run on one."
-    rollback = "This module only looks. Turning it off changes nothing."
-    check_every = 900
-    fields = (Field("expect", "AI models should run on a graphics card", "bool", False, help="Get a warning when a model runs on the processor instead"),)
-
-    async def local(self) -> list[tuple[str, str]]:
-        """Cards the Supervisor sees in this device, and what Home Assistant OS can do with them."""
-        out: dict[str, str] = {}
-        for device in (await self.core.sup.call("GET", "/hardware/info")).get("devices", []):
-            path, sub, attrs = device.get("dev_path") or "", device.get("subsystem") or "", device.get("attributes") or {}
-            if path.startswith("/dev/nvidia"):
-                out["NVIDIA card"] = "Found, but Home Assistant OS has no NVIDIA driver for apps. Run the models on another computer."
-            elif path.startswith("/dev/dri/render"):
-                driver = str(attrs.get("ID_PATH", ""))
-                out[f"Video chip {path.rsplit('/', 1)[1]}"] = "Can help apps that support it with video. Ollama doesn't use it." + (f" ({driver})" if driver else "")
-            elif path == "/dev/kfd":
-                out["AMD compute"] = "Found. Few apps on Home Assistant OS can use it."
-            elif sub == "apex" or path.startswith("/dev/apex"):
-                out["Coral accelerator"] = "Good for camera detection in Frigate. It can't run language models."
-        return list(out.items())
-
-    async def remote(self) -> list[dict[str, Any]]:
-        ollama = self.core.module("ollama")
-        return await ollama.loaded() if ollama.cfg["url"] else []
-
-    async def check(self) -> tuple[str, str]:
-        cards = await self.local()
-        slow = [m["name"] for m in await self.remote() if (m.get("size_vram") or 0) < 0.99 * (m.get("size") or 1)]
-        if slow and self.cfg["expect"]:
-            return WARNING, f"Not fully on the graphics card: {', '.join(slow)}"
-        return OK, f"{len(cards)} found in this device" if cards else "None in this device. Models run on the processor or on another computer."
-
-    async def details(self) -> dict[str, Any]:
-        cards = await self.local()
-        try:
-            models = await self.remote()
-        except HLError:
-            models = []
-        return {"tables": [table("In this device", ["Card", "What it can do"], [{"cells": list(c)} for c in cards], "No graphics card found"),
-                           table("Loaded AI models", ["Model", "Runs on"], [{"cells": [m["name"], placement(m)]} for m in models], "No model is loaded. Run the test to load one.")]}
-
-    async def test(self) -> list[dict[str, Any]]:
-        cards = await self.local()
-        steps = [step("This device", bool(cards) or None, ", ".join(c[0] for c in cards) or "No graphics card")]
-        ollama = self.core.module("ollama")
-        if not ollama.cfg["url"]:
-            return [*steps, step("AI model", None, "Set up Ollama to measure this")]
-        answer, reply = await attempt("Run an AI model", ollama.ask("Reply with the word ready."))
-        steps.append(answer)
-        if reply:
-            speed = (reply.get("eval_count") or 0) / max((reply.get("eval_duration") or 0) / 1e9, 1e-6)
-            answer["detail"] = f"{speed:.0f} words or parts of words per second" if reply.get("eval_duration") else ""
-            for model in await ollama.loaded():
-                on_card = (model.get("size_vram") or 0) >= 0.99 * (model.get("size") or 1)
-                steps.append(step(model["name"], True if on_card else (False if self.cfg["expect"] else None), placement(model)))
-        return steps
 
 
 PROTOCOL = "2025-06-18"

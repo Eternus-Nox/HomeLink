@@ -151,13 +151,13 @@ class Storage(Case):
         self.assertEqual(read_json(path, None), {"a": 1})
         self.assertEqual([p.name for p in path.parent.glob(".x*")], [])
 
-    async def test_settings_from_when_homekit_was_a_part(self):
-        old = {"schema": 3, "modules": {"homekit": {"enabled": True, "config": {}}, "companion": {"enabled": True, "config": {"outside_check": True}}}}
-        self.assertEqual(migrate(old)["modules"], {"companion": old["modules"]["companion"]})
+    async def test_settings_of_parts_that_are_gone(self):
+        old = {"schema": 3, "modules": {"homekit": {"enabled": True, "config": {}}, "gpu": {"enabled": True, "config": {"expect": True}}, "companion": {"enabled": True, "config": {"outside_check": True}}, "webhooks": {"enabled": True, "config": {"max_kb": 32}}}}
+        self.assertEqual(migrate(old)["modules"], {"webhooks": old["modules"]["webhooks"]})
         self.assertIn("homekit", old["modules"])
         await self.core.module("administration").act("import", {"text": json.dumps({"kind": "homelink-settings", "settings": old})}, "Sam")
-        self.assertTrue(self.core.module("companion").running)
-        self.assertNotIn("homekit", self.core.modules)
+        self.assertTrue(self.core.module("webhooks").running)
+        self.assertEqual({"homekit", "gpu", "companion"} & set(self.core.modules), set())
 
     async def test_old_format_is_upgraded_and_newer_is_refused(self):
         root = Path(self.temp.name) / "old"
@@ -187,7 +187,7 @@ class Storage(Case):
     async def test_modules_that_are_off_start_nothing(self):
         await self.core.start()
         optional = [m for m in self.core.modules.values() if not m.always_on]
-        self.assertEqual(len(optional), 15)
+        self.assertEqual(len(optional), 13)
         for module in optional:
             self.assertEqual((module.running, len(module.tasks), module.health.state), (False, 0, "disabled"), module.id)
         self.assertFalse(self.core.listener.running)
@@ -205,7 +205,7 @@ class Storage(Case):
 class Alerts(Case):
     async def test_the_same_alert_comes_once_and_recovery_is_told(self):
         await self.core.start()
-        module = self.core.module("gpu")
+        module = self.core.module("vpn")
         module.health.state = "ok"
         for _ in range(5):  # hiccups that pass by themselves
             module.set_health("error", "Short hiccup")
@@ -214,12 +214,12 @@ class Alerts(Case):
             module.set_health("error", "It broke, token=abc123abc")
             module.set_health("starting", "Trying")
         module.set_health("error", "It broke, token=abc123abc")
-        await self.until(lambda: any(s[1]["title"].startswith("Graphics") for s in self.world.services))
+        await self.until(lambda: any(s[1]["title"].startswith("Tailscale") for s in self.world.services))
         module.set_health("ok", "Fine")
-        await self.until(lambda: len([s for s in self.world.services if s[1]["title"].startswith("Graphics")]) >= 2)
+        await self.until(lambda: len([s for s in self.world.services if s[1]["title"].startswith("Tailscale")]) >= 2)
         await asyncio.sleep(0.05)
-        sent = [s[1] for s in self.world.services if s[1]["title"].startswith("Graphics")]
-        self.assertEqual([s["title"] for s in sent], ["Graphics card needs attention", "Graphics card works again"])
+        sent = [s[1] for s in self.world.services if s[1]["title"].startswith("Tailscale")]
+        self.assertEqual([s["title"] for s in sent], ["Tailscale needs attention", "Tailscale works again"])
         self.assertNotIn("abc123abc", json.dumps(sent))
 
 

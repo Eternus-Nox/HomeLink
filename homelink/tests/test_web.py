@@ -55,15 +55,15 @@ class Web(Case):
         self.assertEqual((await self.get("/api/overview"))[0], 403)
 
     async def test_forged_requests_are_refused(self):
-        path, body = "/api/modules/gpu/settings", {"enabled": True, "values": {}}
+        path, body = "/api/modules/vpn/settings", {"enabled": True, "values": {}}
         self.assertEqual((await self.post(path, body, csrf="wrong"))[0], 403)
         self.assertEqual((await self.post(path, body, csrf=self.dash._csrf("u-kid")))[0], 403)
         self.assertEqual((await self.post(path, body, headers={"Sec-Fetch-Site": "cross-site"}))[0], 403)
         async with self.client.post(path, data=json.dumps(body), headers={**ADMIN, "Content-Type": "text/plain", "X-HomeLink-CSRF": self.dash._csrf("u-admin")}) as r:
             self.assertEqual(r.status, 403)
-        self.assertFalse(self.core.store.enabled("gpu"))
+        self.assertFalse(self.core.store.enabled("vpn"))
         self.assertEqual((await self.post(path, body, headers={"Sec-Fetch-Site": "same-origin"}))[0], 200)
-        self.assertTrue(self.core.store.enabled("gpu"))
+        self.assertTrue(self.core.store.enabled("vpn"))
 
     async def test_page_has_strict_browser_rules(self):
         status, text, headers = await self.get("/")
@@ -119,8 +119,8 @@ class Web(Case):
                 self.assertTrue(module.rollback and module.about)
 
     async def test_strange_requests_get_a_calm_answer(self):
-        for path, body, status in [("/api/modules/nope/settings", {}, 400), ("/api/modules/gpu/settings", {"values": []}, 400), ("/api/modules/gpu/settings", {"enabled": "yes"}, 400),
-                                   ("/api/modules/gpu/actions/nope", {}, 400), ("/api/modules/ollama/actions/ask", {"params": {}}, 400), ("/api/modules/security/settings", {"enabled": False}, 400),
+        for path, body, status in [("/api/modules/nope/settings", {}, 400), ("/api/modules/vpn/settings", {"values": []}, 400), ("/api/modules/vpn/settings", {"enabled": "yes"}, 400),
+                                   ("/api/modules/vpn/actions/nope", {}, 400), ("/api/modules/ollama/actions/ask", {"params": {}}, 400), ("/api/modules/security/settings", {"enabled": False}, 400),
                                    ("/api/modules/administration/actions/export", {"params": {"x": 1}}, 400), ("/api/cameras/webrtc", {"stream": "x", "sdp": "v=0"}, 400)]:
             got, data = await self.post(path, body)
             self.assertEqual(got, status, path)

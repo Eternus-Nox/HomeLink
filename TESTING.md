@@ -21,12 +21,12 @@ Home Assistant 2026.12.3 on Home Assistant OS 18.4, in a virtual machine (amd64)
 
 ## In the lab
 
-HomeLink 0.13.0, 26 December 2026 (UTC). 0.13.0 only takes HomeKit out. The rows that say 0.13.0 were run on its packaged files, the rows with an older version in them on that version, and everything else on the packaged files of 0.11.0.
+HomeLink 0.14.0, 26 December 2026 (UTC). 0.14.0 takes Phones and Graphics card out. The rows that say 0.14.0 were run on its packaged files, the rows with an older version in them on that version, and everything else on the packaged files of 0.11.0.
 
 | Test | Result | What it used |
 |---|---|---|
 | Finding the update (0.11.1) | 7 of 7 in New York, Los Angeles and UTC−12, 5 of 7 in UTC and Auckland | The Supervisor's own check of the apps folder, with the packages of 0.10.0 and 0.11.0 there before. 0.11.0 failed it in New York. The two misses are copying over the old folder, so delete the old folder first. |
-| Unit and security tests (0.13.0) | 201 of 201 | Python 3.13 |
+| Unit and security tests (0.14.0) | 201 of 201 | Python 3.13 |
 | TURN program | 29 of 29 | coturn's own client, a real browser and the real go2rtc 1.9.14 in network namespaces: UDP and TCP, wrong and expired passwords, every place it may not lead to, 60 streams, a flood and rubbish |
 | TURN, whole | 17 of 17 | HomeLink's page in a browser that only has “mobile internet”, the container, and a camera server on another network. Without TURN the picture stayed black, with it the camera played, also with UDP blocked. A real Home Assistant accepted the lines for configuration.yaml. |
 | WireGuard program | 41 of 41 | The official WireGuard client and tools in a small internet of network namespaces: speed, 12,000 connections, a changing network, wrong keys, and every place a device may not reach |
@@ -37,16 +37,16 @@ HomeLink 0.13.0, 26 December 2026 (UTC). 0.13.0 only takes HomeKit out. The rows
 | What the AI engine touches | Only its model and a private socket | strace: it writes no files and opens no network connection |
 | Vigilume cameras (0.7.1) | 4 of 4 | Vigilume's own nginx rules, the real go2rtc 1.9.14 and Chromium. Live video played. Vigilume's sign-in and camera list were a stand-in made from its documentation. |
 | Random input (0.7.0) | No failure | 5,000 random requests to the page, 5,000 to the public port, 2,500 connections to the voice port, and 500 rounds of wrong answers from every service |
-| Whole app, every module except Failover and Domains (0.13.0) | 29 of 29 | The container built from this Dockerfile, a real Home Assistant 2026.12.3, and the helpers below |
-| The page in a browser (0.13.0) | 37 of 37 | Chromium, at desktop and phone size, light and dark |
-| Restart, power cut, shutdown, permissions (0.13.0) | 10 of 10 | The same container |
+| Whole app, every module except Failover and Domains (0.14.0) | 27 of 27 | The container built from this Dockerfile, a real Home Assistant 2026.12.3, and the helpers below |
+| The page in a browser (0.14.0) | 36 of 36 | Chromium, at desktop and phone size, light and dark |
+| Restart, power cut, shutdown, permissions (0.14.0) | 10 of 10 | The same container |
 | Breaking things in the middle of the work (0.9.0) | 11 of 11 | Home Assistant, the Supervisor stand-in and the storage server were killed during webhooks and backups, and HomeLink itself lost power. No webhook was lost. |
-| Update from 0.12.0 (0.13.0) | Settings, passwords, webhook links, WireGuard devices and HomeKit bridges stay | Both containers with the same data |
+| Update from 0.13.0 (0.14.0) | Settings, passwords, webhook links and WireGuard devices stay | Both containers with the same data |
 | Load (0.8.0) | No failure | 60 seconds with about 950 requests a second. Memory stayed at about 50 MB, without the small AI. |
-| Security rating (0.13.0) | 8 of 8 | The Supervisor's own `rating_security` function, from its source of 24 December 2026 |
+| Security rating (0.14.0) | 8 of 8 | The Supervisor's own `rating_security` function, from its source of 24 December 2026 |
 | Rights | Never refused | Every module, page and test ran with the Supervisor's own rules for the "backup" role |
 | Trusted proxy setting (with 0.6.0) | Refused before, accepted after | Real Home Assistant 2026.12.3 |
-| App configuration (0.13.0) | Accepted | The Supervisor's own validator, from its source of 24 December 2026 |
+| App configuration (0.14.0) | Accepted | The Supervisor's own validator, from its source of 24 December 2026 |
 | Type check | 0 problems | pyright |
 | Known security holes in the Python packages | None | pip-audit |
 | Python packages for amd64 and aarch64 | All there | Downloaded with their checksums |
@@ -68,7 +68,7 @@ These may work, but there is no proof on this page yet.
 - Restoring a real backup. In the lab the request was accepted, but nothing was restored.
 - Notifications from HomeLink on a phone
 - Changing real DNS records, real failover, and a real Tailscale connection
-- Kokoro, Ollama on a server of your own, a graphics card, Frigate and coturn
+- Kokoro, Ollama on a server of your own, Frigate and coturn
 - Running on aarch64
 - Weeks of use without trouble
 
@@ -86,14 +86,14 @@ These may work, but there is no proof on this page yet.
 | HL-06 | Backups | Home, without a real restore |
 | HL-07 | Webhooks | Lab |
 | HL-08 | Voice | Home, with Whisper and Piper |
-| HL-09 | Graphics card | Lab, with made-up numbers |
+| HL-09 | Graphics card | Not in HomeLink since 0.14.0. The Ollama card shows what a model runs on. |
 | HL-10 | Ollama | Lab, with a stand-in server |
 | (new) | TURN server | Home |
 | (new) | WireGuard | Home, with a phone |
 | (new) | Assistant | Home, with Qwen3 1.7B |
 | HL-11 | MCP | Lab |
 | HL-12 | HomeKit | Not in HomeLink since 0.13.0, because it isn't needed |
-| HL-13 | Phone apps | Home, the outside address |
+| HL-13 | Phone apps | Not in HomeLink since 0.14.0. The tunnel card checks the outside address. |
 | HL-14 | Cameras | Home, also on a public network |
 | HL-15 | Security, record, alerts | Home, without alerts on a phone |
 | HL-16 | Settings, moving, undo | Home for settings, Lab for the rest |
