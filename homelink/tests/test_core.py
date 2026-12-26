@@ -10,7 +10,7 @@ from unittest import mock
 from aiohttp import web
 
 from hl.net import LOCAL, PUBLIC, Blocked, Guard, Http
-from hl.store import SCHEMA, Store
+from hl.store import SCHEMA, Store, migrate
 from hl.util import HLError, read_json, redact, redact_text, split_host_port, valid_hostname, write_json
 
 from .helpers import Case
@@ -151,6 +151,14 @@ class Storage(Case):
         self.assertEqual(read_json(path, None), {"a": 1})
         self.assertEqual([p.name for p in path.parent.glob(".x*")], [])
 
+    async def test_settings_from_when_homekit_was_a_part(self):
+        old = {"schema": 3, "modules": {"homekit": {"enabled": True, "config": {}}, "companion": {"enabled": True, "config": {"outside_check": True}}}}
+        self.assertEqual(migrate(old)["modules"], {"companion": old["modules"]["companion"]})
+        self.assertIn("homekit", old["modules"])
+        await self.core.module("administration").act("import", {"text": json.dumps({"kind": "homelink-settings", "settings": old})}, "Sam")
+        self.assertTrue(self.core.module("companion").running)
+        self.assertNotIn("homekit", self.core.modules)
+
     async def test_old_format_is_upgraded_and_newer_is_refused(self):
         root = Path(self.temp.name) / "old"
         write_json(root / "settings.json", {"modules": {"ollama": {"enabled": True, "url": "http://192.168.1.9:11434"}}})
@@ -179,7 +187,7 @@ class Storage(Case):
     async def test_modules_that_are_off_start_nothing(self):
         await self.core.start()
         optional = [m for m in self.core.modules.values() if not m.always_on]
-        self.assertEqual(len(optional), 16)
+        self.assertEqual(len(optional), 15)
         for module in optional:
             self.assertEqual((module.running, len(module.tasks), module.health.state), (False, 0, "disabled"), module.id)
         self.assertFalse(self.core.listener.running)

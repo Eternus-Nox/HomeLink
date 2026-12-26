@@ -133,24 +133,6 @@ A small AI is good at short facts and simple requests. It makes mistakes, knows 
 
 A key can read the status, or also ask for a backup or a tunnel restart. Those wait until you approve them in HomeLink.
 
-## Apple HomeKit
-
-HomeLink sets up Home Assistant's own HomeKit bridges. You can have up to 6. More than one is useful when you have more than 149 devices, because that is the most a bridge can hold.
-
-1. Turn on **Apple HomeKit** and press **Add bridges**.
-2. Choose how many, and the kinds of devices.
-3. Choose how to split them:
-   - **Room** keeps each room together on one bridge. For devices you get later, press **Add new devices**.
-   - **Kind of device** puts, for example, all lights on one bridge. New devices come along by themselves.
-4. Check the list of what goes where, and confirm.
-5. Open **Notifications** in Home Assistant. Every bridge has its own code there. Scan them one by one with the Apple Home app.
-
-**Leave out devices that are in Apple Home already** is on. Turn it off only if you want something on two bridges, because Apple Home then shows it twice.
-
-**Starting over:** delete the old bridge first, then add new ones. Apple Home forgets the rooms, names and automations of the devices on a bridge you delete.
-
-**TVs, cameras and locks** get a connection of their own, because Apple wants that. They are in a separate list and don't count.
-
 ## Cameras
 
 **Vigilume:** fill in the address of its web page, such as `http://192.168.1.60:8080`, and a user name and password. Make a separate user with the role *viewer* in Vigilume for this. Leave the go2rtc address empty: Vigilume keeps its own go2rtc private.

@@ -11,7 +11,7 @@ from .remote import is_home_assistant, outside_check
 
 
 class Companion(Module):
-    id, tab, name = "companion", "homekit", "Phone apps"
+    id, tab, name = "companion", "phones", "Phone apps"
     about = "Checks that the Home Assistant app on your phones can reach home, both on Wi-Fi and away."
     rollback = "This module only looks. Turning it off changes nothing."
     check_every = 1800

@@ -16,4 +16,4 @@ No update to see? Then the check probably ran during the copy. Make an empty fol
 
 ## Go back
 
-Restore the HomeLink app from the backup you made before the update. To remove HomeLink, uninstall it. The Tailscale, WireGuard, Piper and Whisper apps, your HomeKit Bridge and your backups stay.
+Restore the HomeLink app from the backup you made before the update. To remove HomeLink, uninstall it. The Tailscale, WireGuard, Piper and Whisper apps, your HomeKit bridges and your backups stay.

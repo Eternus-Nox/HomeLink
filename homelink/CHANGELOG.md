@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- **HomeKit is out of HomeLink.** The section with the phone apps is now called "Phones".
+- Your HomeKit bridges stay as they are, also the ones that HomeLink made, and Apple Home keeps working. You manage them in Home Assistant: Settings → Devices & services → HomeKit Bridge.
+
 ## 0.12.0
 
 - **Up to 6 HomeKit bridges.** Press "Add bridges", choose how many, and HomeLink shares your devices out between them by room or by kind. You see what goes where before anything is made.

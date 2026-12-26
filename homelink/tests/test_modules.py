@@ -1,4 +1,4 @@
-"""Tunnel, failover, DNS, VPN, voice, AI, HomeKit, phones and cameras, against small stand-in services."""
+"""Tunnel, failover, DNS, VPN, voice, AI, phones and cameras, against small stand-in services."""
 import asyncio
 import json
 import os
